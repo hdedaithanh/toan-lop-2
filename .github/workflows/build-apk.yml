@@ -24,18 +24,27 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Generate Release Keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore android-app/app/release.keystore \
+            -alias toanlop2 \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass toanlop2pass -keypass toanlop2pass \
+            -dname "CN=ToanLop2, OU=Education, O=ToanLop2, L=Hanoi, S=Hanoi, C=VN"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
 
-      - name: Build Debug APK
+      - name: Build Signed Release APK
         working-directory: android-app
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleRelease --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ToanLop2-APK
-          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          path: android-app/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

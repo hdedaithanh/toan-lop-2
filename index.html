@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toán Lớp 2 - Ôn Thi Học Kỳ</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand" id="btn-home" role="button" tabindex="0" title="Về trang chủ">
+        <span class="brand-logo" aria-hidden="true">🧮</span>
+        <div>
+          <h1 class="brand-title">Toán Lớp 2</h1>
+          <p class="brand-subtitle">Ôn tập chuẩn Sách Giáo Khoa</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="stats-pill" title="Tổng số sao tích lũy">
+          <span aria-hidden="true">⭐</span>
+          <span id="total-stars">0</span>
+        </div>
+        <div class="stats-pill" title="Số câu trả lời đúng">
+          <span aria-hidden="true">✅</span>
+          <span id="total-correct">0</span>
+        </div>
+        <button id="btn-sound" class="icon-btn" type="button" title="Bật/Tắt âm thanh" aria-label="Bật hoặc tắt âm thanh">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main id="main-content" class="main-content">
+      <!-- Views are rendered dynamically by app.js -->
+    </main>
+  </div>
+
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

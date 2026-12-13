@@ -265,7 +265,7 @@
   }
 
   // ===== KHỞI TẠO PHIÊN LÀM BÀI =====
-  const QUIZ_DURATION_SECONDS = 10 * 60; // 10 phút mỗi đề
+  const QUIZ_DURATION_SECONDS = 5 * 60; // 5 phút mỗi đề
   let timerId = null;
 
   function formatTime(sec) {
@@ -774,7 +774,7 @@
       <section class="summary-card">
         <div class="summary-emoji">${emoji}</div>
         <h2 style="margin: 0 0 6px;">${escapeHTML(s.title)}</h2>
-        ${s.timedOut ? `<p style="margin: 0 0 6px; color: #dc2626; font-weight: 800;">⏰ Đã hết 10 phút làm bài!</p>` : ""}
+        ${s.timedOut ? `<p style="margin: 0 0 6px; color: #dc2626; font-weight: 800;">⏰ Đã hết 5 phút làm bài!</p>` : ""}
         <p style="margin: 0; color: #475569; font-weight: 600;">${message}</p>
         ${correct === total ? `<div class="applause-banner">👏👏👏 Hoan hô! Bé đạt điểm 10 tuyệt đối! 👏👏👏</div>` : ""}
         <div class="summary-score">${score10} / 10 điểm</div>

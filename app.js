@@ -88,7 +88,12 @@
     if (!progress.soundEnabled) return;
     try {
       if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
+      if (typeof window.speechSynthesis.resume === "function") {
+        window.speechSynthesis.resume();
+      }
       const utter = new SpeechSynthesisUtterance(text);
       const voice = cachedViFemaleVoice || pickVietnameseFemaleVoice();
       if (voice) {
@@ -100,12 +105,44 @@
       utter.rate = 0.92;
       utter.pitch = 1.05;
       utter.volume = 1.0;
-      setTimeout(() => {
+      utter.onerror = function () {
+        // Nếu giọng chọn trước bị lỗi kết nối, thử lại bằng giọng mặc định vi-VN
         try {
-          window.speechSynthesis.speak(utter);
+          if (utter.voice) {
+            const fallback = new SpeechSynthesisUtterance(text);
+            fallback.lang = "vi-VN";
+            fallback.rate = 0.95;
+            window.speechSynthesis.speak(fallback);
+          }
         } catch (_) {}
-      }, 120);
+      };
+      window.speechSynthesis.speak(utter);
     } catch (_) {}
+  }
+
+  const VOICE_FILES = {
+    good: "audio/good.mp3",
+    wrong: "audio/wrong.mp3",
+    win10: "audio/win10.mp3",
+  };
+  let currentVoiceAudio = null;
+
+  function playVoice(key, fallbackText) {
+    if (!progress.soundEnabled) return;
+    try {
+      if (currentVoiceAudio) {
+        currentVoiceAudio.pause();
+        currentVoiceAudio.currentTime = 0;
+      }
+      const audio = new Audio(VOICE_FILES[key]);
+      currentVoiceAudio = audio;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => speakFeedback(fallbackText));
+      }
+    } catch (_) {
+      speakFeedback(fallbackText);
+    }
   }
 
   function playTone(type) {
@@ -115,6 +152,9 @@
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return;
         audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
       }
       const now = audioCtx.currentTime;
       if (type === "correct") {
@@ -130,7 +170,7 @@
           osc.start(now + idx * 0.08);
           osc.stop(now + idx * 0.08 + 0.19);
         });
-        speakFeedback("Bé thật giỏi");
+        playVoice("good", "Bé thật giỏi");
       } else if (type === "wrong") {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -143,7 +183,7 @@
         gain.connect(audioCtx.destination);
         osc.start(now);
         osc.stop(now + 0.21);
-        speakFeedback("Bé sai rồi");
+        playVoice("wrong", "Bé sai rồi");
       } else if (type === "finish") {
         [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
           const osc = audioCtx.createOscillator();
@@ -197,9 +237,7 @@
           src.start(t);
         }
 
-        setTimeout(() => {
-          speakFeedback("Hoan hô! Bé thật giỏi, đạt mười điểm tuyệt đối!");
-        }, 700);
+        playVoice("win10", "Hoan hô! Bé thật giỏi, đạt mười điểm tuyệt đối!");
       }
     } catch (_) {}
   }

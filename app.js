@@ -265,6 +265,48 @@
   }
 
   // ===== KHỞI TẠO PHIÊN LÀM BÀI =====
+  const QUIZ_DURATION_SECONDS = 10 * 60; // 10 phút mỗi đề
+  let timerId = null;
+
+  function formatTime(sec) {
+    const safe = Math.max(0, sec);
+    const m = Math.floor(safe / 60);
+    const s = safe % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function stopTimer() {
+    if (timerId !== null) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+  }
+
+  function startTimer() {
+    stopTimer();
+    timerId = setInterval(() => {
+      const s = state.session;
+      if (!s || s.finished || state.view !== "quiz") {
+        stopTimer();
+        return;
+      }
+      s.remainingSeconds = Math.max(0, s.remainingSeconds - 1);
+      s.elapsedSeconds += 1;
+
+      const timerEl = document.getElementById("quiz-timer");
+      if (timerEl) {
+        timerEl.textContent = `⏱️ ${formatTime(s.remainingSeconds)}`;
+        if (s.remainingSeconds <= 60) {
+          timerEl.classList.add("warning");
+        }
+      }
+
+      if (s.remainingSeconds <= 0) {
+        finishSession(true);
+      }
+    }, 1000);
+  }
+
   function startPractice(topicId) {
     const topic = Data.getTopicById(topicId);
     const questions = Data.generatePracticeSet(topicId, 10);
@@ -277,8 +319,12 @@
       answers: Array(questions.length).fill(null),
       currentIndex: 0,
       finished: false,
+      remainingSeconds: QUIZ_DURATION_SECONDS,
+      elapsedSeconds: 0,
+      timedOut: false,
     };
     render();
+    startTimer();
   }
 
   function startExam(semester) {
@@ -292,8 +338,12 @@
       answers: Array(questions.length).fill(null),
       currentIndex: 0,
       finished: false,
+      remainingSeconds: QUIZ_DURATION_SECONDS,
+      elapsedSeconds: 0,
+      timedOut: false,
     };
     render();
+    startTimer();
   }
 
   function startWrongReview() {
@@ -308,8 +358,12 @@
       answers: Array(questions.length).fill(null),
       currentIndex: 0,
       finished: false,
+      remainingSeconds: QUIZ_DURATION_SECONDS,
+      elapsedSeconds: 0,
+      timedOut: false,
     };
     render();
+    startTimer();
   }
 
   // ===== XỬ LÝ CHỌN ĐÁP ÁN =====
@@ -379,10 +433,12 @@
     }, 4200);
   }
 
-  function finishSession() {
+  function finishSession(timedOut) {
     const s = state.session;
-    if (!s) return;
+    if (!s || s.finished) return;
+    stopTimer();
     s.finished = true;
+    s.timedOut = !!timedOut;
 
     let correctCount = 0;
     s.questions.forEach((q, i) => {
@@ -579,6 +635,9 @@
             <span>${escapeHTML(s.title)}</span>
             <span>•</span>
             <span>Câu ${idx + 1}/${total}</span>
+            <span id="quiz-timer" class="timer-pill ${s.remainingSeconds <= 60 ? "warning" : ""}" title="Thời gian còn lại">
+              ⏱️ ${formatTime(s.remainingSeconds)}
+            </span>
           </div>
         </div>
 
@@ -622,6 +681,7 @@
     `;
 
     document.getElementById("btn-back-home").addEventListener("click", () => {
+      stopTimer();
       state.view = "home";
       state.session = null;
       render();
@@ -658,7 +718,7 @@
 
     const finishBtn = document.getElementById("btn-finish");
     if (finishBtn) {
-      finishBtn.addEventListener("click", finishSession);
+      finishBtn.addEventListener("click", () => finishSession(false));
     }
   }
 
@@ -705,15 +765,24 @@
       })
       .join("");
 
+    const usedSec = typeof s.elapsedSeconds === "number" ? s.elapsedSeconds : 0;
+    const usedMin = Math.floor(usedSec / 60);
+    const usedRem = usedSec % 60;
+    const timeText = usedMin > 0 ? `${usedMin} phút ${usedRem} giây` : `${usedRem} giây`;
+
     mainEl.innerHTML = `
       <section class="summary-card">
         <div class="summary-emoji">${emoji}</div>
         <h2 style="margin: 0 0 6px;">${escapeHTML(s.title)}</h2>
+        ${s.timedOut ? `<p style="margin: 0 0 6px; color: #dc2626; font-weight: 800;">⏰ Đã hết 10 phút làm bài!</p>` : ""}
         <p style="margin: 0; color: #475569; font-weight: 600;">${message}</p>
         ${correct === total ? `<div class="applause-banner">👏👏👏 Hoan hô! Bé đạt điểm 10 tuyệt đối! 👏👏👏</div>` : ""}
         <div class="summary-score">${score10} / 10 điểm</div>
-        <div style="font-weight: 700; color: #b45309; margin-bottom: 8px;">
+        <div style="font-weight: 700; color: #b45309; margin-bottom: 4px;">
           Đúng ${correct}/${total} câu • Nhận được: ${"⭐".repeat(s.earnedStars) || "Chưa có sao"}
+        </div>
+        <div style="font-size: 0.9rem; color: #64748b; font-weight: 600; margin-bottom: 8px;">
+          ⏱️ Thời gian làm bài: ${timeText}
         </div>
 
         <div class="summary-actions">
@@ -754,6 +823,7 @@
 
   // ===== SỰ KIỆN TOÀN CỤC =====
   btnHome.addEventListener("click", () => {
+    stopTimer();
     state.view = "home";
     state.session = null;
     render();
@@ -762,6 +832,7 @@
   btnHome.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
+      stopTimer();
       state.view = "home";
       state.session = null;
       render();

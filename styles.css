@@ -348,6 +348,27 @@ body {
   margin-bottom: 14px;
 }
 
+.timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #eff6ff;
+  border: 1.5px solid #93c5fd;
+  color: #1d4ed8;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+}
+
+.timer-pill.warning {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #dc2626;
+  animation: applausePop 0.6s ease-in-out infinite alternate;
+}
+
 .quiz-meta {
   display: flex;
   align-items: center;

@@ -243,9 +243,16 @@
   }
 
   // ===== TRẠNG THÁI GIAO DIỆN =====
+  const DIFFICULTY_CONFIG = {
+    easy: { label: "Dễ", icon: "🌱", minutes: 5, seconds: 5 * 60 },
+    normal: { label: "Bình thường", icon: "📘", minutes: 7, seconds: 7 * 60 },
+    hard: { label: "Khó", icon: "🔥", minutes: 10, seconds: 10 * 60 },
+  };
+
   let state = {
     view: "home", // "home" | "quiz" | "summary"
     semesterTab: "1", // "1" | "2" | "all"
+    difficulty: "normal", // "easy" | "normal" | "hard"
     session: null,
   };
 
@@ -265,7 +272,7 @@
   }
 
   // ===== KHỞI TẠO PHIÊN LÀM BÀI =====
-  const QUIZ_DURATION_SECONDS = 5 * 60; // 5 phút mỗi đề
+  const QUIZ_DURATION_SECONDS = 10 * 60; // 10 phút mỗi đề
   let timerId = null;
 
   function formatTime(sec) {
@@ -307,19 +314,25 @@
     }, 1000);
   }
 
-  function startPractice(topicId) {
+  function getSessionDurationSeconds(diff) {
+    return (DIFFICULTY_CONFIG[diff] || DIFFICULTY_CONFIG.normal).seconds;
+  }
+
+  function startPractice(topicId, diff) {
+    const chosenDiff = diff || state.difficulty;
     const topic = Data.getTopicById(topicId);
-    const questions = Data.generatePracticeSet(topicId, 10);
+    const questions = Data.generatePracticeSet(topicId, 10, chosenDiff);
     state.view = "quiz";
     state.session = {
       mode: "practice",
       id: topicId,
+      difficulty: chosenDiff,
       title: topic.title,
       questions,
       answers: Array(questions.length).fill(null),
       currentIndex: 0,
       finished: false,
-      remainingSeconds: QUIZ_DURATION_SECONDS,
+      remainingSeconds: getSessionDurationSeconds(chosenDiff),
       elapsedSeconds: 0,
       timedOut: false,
     };
@@ -327,18 +340,20 @@
     startTimer();
   }
 
-  function startExam(semester) {
-    const questions = Data.generateExamSet(semester);
+  function startExam(semester, diff) {
+    const chosenDiff = diff || state.difficulty;
+    const questions = Data.generateExamSet(semester, chosenDiff);
     state.view = "quiz";
     state.session = {
       mode: "exam",
       id: `exam-hk${semester}`,
+      difficulty: chosenDiff,
       title: `Đề thi thử Học kỳ ${semester}`,
       questions,
       answers: Array(questions.length).fill(null),
       currentIndex: 0,
       finished: false,
-      remainingSeconds: QUIZ_DURATION_SECONDS,
+      remainingSeconds: getSessionDurationSeconds(chosenDiff),
       elapsedSeconds: 0,
       timedOut: false,
     };
@@ -353,12 +368,13 @@
     state.session = {
       mode: "review",
       id: "wrong-review",
+      difficulty: state.difficulty,
       title: "Ôn lại các câu làm sai",
       questions,
       answers: Array(questions.length).fill(null),
       currentIndex: 0,
       finished: false,
-      remainingSeconds: QUIZ_DURATION_SECONDS,
+      remainingSeconds: getSessionDurationSeconds(state.difficulty),
       elapsedSeconds: 0,
       timedOut: false,
     };
@@ -532,6 +548,20 @@
         </div>
       </div>
 
+      <div class="difficulty-bar" role="group" aria-label="Chọn mức độ">
+        <span class="difficulty-label">🎯 Mức độ bài tập:</span>
+        <div class="difficulty-group">
+          ${["easy", "normal", "hard"]
+            .map((key) => {
+              const cfg = DIFFICULTY_CONFIG[key];
+              return `<button class="diff-btn ${key} ${state.difficulty === key ? "active" : ""}" data-diff="${key}" type="button">
+                ${cfg.icon} ${cfg.label} (${cfg.minutes} phút)
+              </button>`;
+            })
+            .join("")}
+        </div>
+      </div>
+
       ${
         wrongCount > 0
           ? `<div style="margin-bottom: 16px;">
@@ -556,6 +586,13 @@
     mainEl.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.semesterTab = btn.getAttribute("data-tab");
+        render();
+      });
+    });
+
+    mainEl.querySelectorAll("[data-diff]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.difficulty = btn.getAttribute("data-diff");
         render();
       });
     });
@@ -770,11 +807,13 @@
     const usedRem = usedSec % 60;
     const timeText = usedMin > 0 ? `${usedMin} phút ${usedRem} giây` : `${usedRem} giây`;
 
+    const diffCfg = DIFFICULTY_CONFIG[s.difficulty] || DIFFICULTY_CONFIG.normal;
+
     mainEl.innerHTML = `
       <section class="summary-card">
         <div class="summary-emoji">${emoji}</div>
-        <h2 style="margin: 0 0 6px;">${escapeHTML(s.title)}</h2>
-        ${s.timedOut ? `<p style="margin: 0 0 6px; color: #dc2626; font-weight: 800;">⏰ Đã hết 5 phút làm bài!</p>` : ""}
+        <h2 style="margin: 0 0 6px;">${escapeHTML(s.title)} (${diffCfg.icon} ${diffCfg.label})</h2>
+        ${s.timedOut ? `<p style="margin: 0 0 6px; color: #dc2626; font-weight: 800;">⏰ Đã hết ${diffCfg.minutes} phút làm bài!</p>` : ""}
         <p style="margin: 0; color: #475569; font-weight: 600;">${message}</p>
         ${correct === total ? `<div class="applause-banner">👏👏👏 Hoan hô! Bé đạt điểm 10 tuyệt đối! 👏👏👏</div>` : ""}
         <div class="summary-score">${score10} / 10 điểm</div>
@@ -799,11 +838,11 @@
 
     document.getElementById("btn-retry").addEventListener("click", () => {
       if (s.mode === "exam") {
-        startExam(s.id === "exam-hk1" ? 1 : 2);
+        startExam(s.id === "exam-hk1" ? 1 : 2, s.difficulty);
       } else if (s.mode === "review") {
         startWrongReview();
       } else {
-        startPractice(s.id);
+        startPractice(s.id, s.difficulty);
       }
     });
 

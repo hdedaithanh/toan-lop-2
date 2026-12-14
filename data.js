@@ -284,12 +284,50 @@ window.ToanLop2Data = (function () {
   // ===== TRÌNH TẠO CÂU HỎI TỰ ĐỘNG THEO CHỦ ĐỀ =====
 
   // 1. HK1 - Số và cấu tạo số (phạm vi 100)
-  function genTopic1Question() {
-    const kind = randInt(1, 5);
+  function genTopic1Question(diff = "normal") {
+    if (diff === "hard" && Math.random() < 0.45) {
+      const hardStatic = [
+        () => {
+          const { options, correctIndex } = buildOptions(98, [99, 90, 89, 97]);
+          return {
+            prompt: "Số lớn nhất có hai chữ số khác nhau là:",
+            options,
+            correctIndex,
+            explanation: "Số lớn nhất có hai chữ số là 99 (hai chữ số giống nhau). Vậy số lớn nhất có hai chữ số khác nhau là 98.",
+          };
+        },
+        () => {
+          const { options, correctIndex } = buildOptions(89, [90, 99, 88, 79]);
+          return {
+            prompt: "Hiệu của số lớn nhất có hai chữ số và số bé nhất có hai chữ số là:",
+            options,
+            correctIndex,
+            explanation: "Số lớn nhất có hai chữ số là 99, số bé nhất có hai chữ số là 10. Hiệu là 99 - 10 = 89.",
+          };
+        },
+        () => {
+          const u = randInt(1, 5);
+          const d = randInt(2, 4);
+          const t = u + d;
+          const num = t * 10 + u;
+          const { options, correctIndex } = buildOptions(num, [u * 10 + t, num + 10, num - 10, num + 1]);
+          return {
+            prompt: `Tìm một số có hai chữ số, biết chữ số hàng đơn vị là ${u} và chữ số hàng chục lớn hơn chữ số hàng đơn vị là ${d}:`,
+            options,
+            correctIndex,
+            explanation: `Chữ số hàng chục là ${u} + ${d} = ${t}. Ghép ${t} chục và ${u} đơn vị được số ${num}.`,
+          };
+        },
+      ];
+      return pick(hardStatic)();
+    }
+
+    const maxRange = diff === "easy" ? 50 : 99;
+    const kind = diff === "easy" ? randInt(1, 3) : randInt(1, 5);
     if (kind === 1) {
       // Số liền trước / liền sau
       const isBefore = Math.random() < 0.5;
-      const n = isBefore ? randInt(11, 100) : randInt(10, 99);
+      const n = isBefore ? randInt(11, maxRange + 1) : randInt(10, maxRange);
       const ans = isBefore ? n - 1 : n + 1;
       const label = isBefore ? "liền trước" : "liền sau";
       const { options, correctIndex } = buildOptions(ans, [
@@ -308,7 +346,7 @@ window.ToanLop2Data = (function () {
 
     if (kind === 2) {
       // Cấu tạo số (chục và đơn vị)
-      const tens = randInt(2, 9);
+      const tens = randInt(2, diff === "easy" ? 5 : 9);
       const ones = randInt(1, 9);
       const num = tens * 10 + ones;
       const { options, correctIndex } = buildOptions(num, [
@@ -329,7 +367,7 @@ window.ToanLop2Data = (function () {
     if (kind === 3) {
       // Số lớn nhất / bé nhất trong 4 số
       const nums = new Set();
-      while (nums.size < 4) nums.add(randInt(15, 99));
+      while (nums.size < 4) nums.add(randInt(15, maxRange));
       const arr = Array.from(nums);
       const findMax = Math.random() < 0.5;
       const ans = findMax ? Math.max(...arr) : Math.min(...arr);
@@ -360,13 +398,13 @@ window.ToanLop2Data = (function () {
       } else {
         const big = Math.max(a, b) + 20;
         const small = Math.min(a, b);
-        const diff = big - small;
-        const { options, correctIndex } = buildOptions(diff, [big + small, diff + 10, Math.max(1, diff - 10), diff + 1]);
+        const diffVal = big - small;
+        const { options, correctIndex } = buildOptions(diffVal, [big + small, diffVal + 10, Math.max(1, diffVal - 10), diffVal + 1]);
         return {
           prompt: `Hiệu của ${big} và ${small} là:`,
           options,
           correctIndex,
-          explanation: `Hiệu là kết quả phép trừ: ${big} - ${small} = ${diff}.`,
+          explanation: `Hiệu là kết quả phép trừ: ${big} - ${small} = ${diffVal}.`,
         };
       }
     }
@@ -385,8 +423,22 @@ window.ToanLop2Data = (function () {
   }
 
   // 2. HK1 - Cộng, trừ qua 10 (phạm vi 20)
-  function genTopic2Question() {
-    const kind = randInt(1, 3);
+  function genTopic2Question(diff = "normal") {
+    if (diff === "hard" && Math.random() < 0.5) {
+      // Tìm số còn thiếu: a + ? = total hoặc total - ? = ans
+      const a = randInt(5, 9);
+      const b = randInt(11 - a, 9);
+      const total = a + b;
+      const { options, correctIndex } = buildOptions(b, [b + 1, Math.max(1, b - 1), total + a, b + 2]);
+      return {
+        prompt: `Số thích hợp điền vào chỗ chấm: ${a} + ... = ${total}`,
+        options,
+        correctIndex,
+        explanation: `Ta lấy tổng trừ đi số đã biết: ${total} - ${a} = ${b}.`,
+      };
+    }
+
+    const kind = diff === "easy" ? randInt(1, 2) : randInt(1, 3);
     if (kind === 1) {
       // Cộng qua 10: a + b > 10, a, b in [4..9]
       const a = randInt(5, 9);
@@ -431,7 +483,74 @@ window.ToanLop2Data = (function () {
   }
 
   // 3. HK1 - Cộng, trừ có nhớ (phạm vi 100)
-  function genTopic3Question() {
+  function genTopic3Question(diff = "normal") {
+    if (diff === "easy") {
+      // Cộng/trừ không nhớ trong phạm vi 100
+      const isAdd = Math.random() < 0.5;
+      if (isAdd) {
+        const a1 = randInt(1, 5);
+        const a0 = randInt(1, 5);
+        const b1 = randInt(1, 8 - a1);
+        const b0 = randInt(1, 9 - a0);
+        const a = a1 * 10 + a0;
+        const b = b1 * 10 + b0;
+        const ans = a + b;
+        const { options, correctIndex } = buildOptions(ans, [ans + 10, Math.max(1, ans - 10), ans + 1, ans - 1]);
+        return {
+          prompt: `Kết quả của phép tính ${a} + ${b} là:`,
+          svg: renderVerticalCalcSVG(a, b, "+"),
+          options,
+          correctIndex,
+          explanation: `Cộng từ phải sang trái: ${a0} + ${b0} = ${a0 + b0}, ${a1} + ${b1} = ${a1 + b1}. Vậy ${a} + ${b} = ${ans}.`,
+        };
+      } else {
+        const b1 = randInt(1, 4);
+        const b0 = randInt(1, 5);
+        const a1 = b1 + randInt(1, 4);
+        const a0 = b0 + randInt(1, 4);
+        const a = a1 * 10 + a0;
+        const b = b1 * 10 + b0;
+        const ans = a - b;
+        const { options, correctIndex } = buildOptions(ans, [ans + 10, Math.max(1, ans - 10), ans + 1, ans - 1]);
+        return {
+          prompt: `Kết quả của phép tính ${a} - ${b} là:`,
+          svg: renderVerticalCalcSVG(a, b, "-"),
+          options,
+          correctIndex,
+          explanation: `Trừ từ phải sang trái: ${a0} - ${b0} = ${a0 - b0}, ${a1} - ${b1} = ${a1 - b1}. Vậy ${a} - ${b} = ${ans}.`,
+        };
+      }
+    }
+
+    if (diff === "hard" && Math.random() < 0.5) {
+      // Tìm x nâng cao: x + a = b + c hoặc total - x = b + c
+      if (Math.random() < 0.5) {
+        const b = randInt(18, 35);
+        const c = randInt(15, 32);
+        const sum = b + c;
+        const a = randInt(12, 28);
+        const x = sum - a;
+        const { options, correctIndex } = buildOptions(x, [sum + a, x + 10, Math.max(1, x - 10), x + 1]);
+        return {
+          prompt: `Tìm x, biết: x + ${a} = ${b} + ${c}`,
+          options,
+          correctIndex,
+          explanation: `Tính vế phải trước: ${b} + ${c} = ${sum}. Ta có x + ${a} = ${sum}, nên x = ${sum} - ${a} = ${x}.`,
+        };
+      } else {
+        const a = randInt(24, 48);
+        const b = randInt(16, 35);
+        const c = randInt(14, 28);
+        const ans = a + b - c;
+        const { options, correctIndex } = buildOptions(ans, [ans + 10, Math.max(1, ans - 10), a + b + c, ans + 1]);
+        return {
+          prompt: `Tính giá trị biểu thức: ${a} + ${b} - ${c} = ?`,
+          options,
+          correctIndex,
+          explanation: `Tính từ trái sang phải: ${a} + ${b} = ${a + b}, rồi lấy ${a + b} - ${c} = ${ans}.`,
+        };
+      }
+    }
     const kind = randInt(1, 4);
     if (kind === 1) {
       // Cộng có nhớ trong phạm vi 100
@@ -570,12 +689,27 @@ window.ToanLop2Data = (function () {
     },
   ];
 
-  function genTopic4Question() {
+  function genTopic4Question(diff = "normal") {
+    if (diff === "hard" && Math.random() < 0.35) {
+      // Xem lịch cộng ngày trong tuần
+      const days = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu"];
+      const startDay = randInt(5, 18);
+      const offset = randInt(2, 4);
+      const ans = startDay + offset;
+      const { options, correctIndex } = buildOptions(ans, [ans - 1, ans + 1, ans + 2, startDay + 7], (v) => `Ngày ${v}`);
+      return {
+        prompt: `Thứ Hai tuần này là ngày ${startDay}. Hỏi ${days[offset]} tuần đó là ngày mấy?`,
+        options,
+        correctIndex,
+        explanation: `Từ Thứ Hai đến ${days[offset]} là thêm ${offset} ngày: ${startDay} + ${offset} = ${ans} (Ngày ${ans}).`,
+      };
+    }
+
     const kind = randInt(1, 4);
     if (kind === 1) {
       // Xem đồng hồ (giờ đúng hoặc giờ rưỡi)
       const h = randInt(1, 12);
-      const isHalf = Math.random() < 0.45;
+      const isHalf = diff === "easy" ? false : Math.random() < (diff === "hard" ? 0.65 : 0.45);
       const m = isHalf ? 30 : 0;
       const ans = isHalf ? `${h} giờ 30 phút` : `${h} giờ`;
       const otherH1 = (h % 12) + 1;
@@ -680,11 +814,13 @@ window.ToanLop2Data = (function () {
     },
   ];
 
-  function genTopic5Question() {
-    if (Math.random() < 0.5) {
+  function genTopic5Question(diff = "normal") {
+    const lineChance = diff === "easy" ? 0.6 : diff === "hard" ? 0.45 : 0.5;
+    if (Math.random() < lineChance) {
       // Đường gấp khúc 3 hoặc 4 điểm
       const unit = pick(["cm", "dm"]);
-      if (Math.random() < 0.55) {
+      const use3Pts = diff === "easy" ? true : diff === "hard" ? false : Math.random() < 0.55;
+      if (use3Pts) {
         const l1 = randInt(4, 12);
         const l2 = randInt(5, 14);
         const ans = l1 + l2;
@@ -714,8 +850,119 @@ window.ToanLop2Data = (function () {
     return pick(TOPIC5_STATIC);
   }
 
-  // 6. HK1 - Giải toán có lời văn
-  function genTopic6Question() {
+  // 6. HK1 - Giải toán có lời văn (bao gồm bài toán thuận, bài toán ngược & 2 bước)
+  function genTopic6Question(diff = "normal") {
+    // Chọn loại bài: thuận hay ngược/nâng cao tùy mức độ
+    const useInverse =
+      diff === "easy"
+        ? false
+        : diff === "normal"
+        ? Math.random() < 0.5
+        : Math.random() < 0.8;
+
+    if (useInverse) {
+      if (diff === "hard" && Math.random() < 0.35) {
+        // Bài toán giải bằng 2 bước tính
+        const a = randInt(16, 28);
+        const more = randInt(4, 12);
+        const b = a + more;
+        const ans = a + b;
+        const { options, correctIndex } = buildOptions(
+          ans,
+          [b, a + more, ans - 10, ans + 10],
+          (v) => `${v} học sinh`
+        );
+        return {
+          prompt: `Lớp 2A có ${a} học sinh. Lớp 2B có nhiều hơn lớp 2A là ${more} học sinh. Hỏi cả hai lớp có tất cả bao nhiêu học sinh?`,
+          svg: renderWordStorySVG("🎒", `Lớp 2A: ${a} bạn • 2B nhiều hơn ${more} bạn`, `Hỏi: Cả hai lớp có ? học sinh`),
+          options,
+          correctIndex,
+          explanation: `Bước 1: Số học sinh lớp 2B là ${a} + ${more} = ${b} (học sinh). Bước 2: Cả hai lớp có ${a} + ${b} = ${ans} (học sinh).`,
+        };
+      }
+
+      const invKind = randInt(1, 4);
+      if (invKind === 1) {
+        // BÀI TOÁN NGƯỢC "NHIỀU HƠN" -> PHẢI LÀM PHÉP TRỪ
+        const big = randInt(25, 58);
+        const diffVal = randInt(6, 16);
+        const ans = big - diffVal;
+        const names = pick([
+          ["Lan", "Mai", "bông hoa", "🌸"],
+          ["Minh", "Hùng", "viên bi", "🔵"],
+          ["Tổ 1", "Tổ 2", "cây xanh", "🌳"],
+        ]);
+        const { options, correctIndex } = buildOptions(
+          ans,
+          [big + diffVal, ans + 10, Math.max(1, ans - 10)],
+          (v) => `${v} ${names[2]}`
+        );
+        return {
+          prompt: `${names[0]} có ${big} ${names[2]}. ${names[0]} có nhiều hơn ${names[1]} ${diffVal} ${names[2]}. Hỏi ${names[1]} có bao nhiêu ${names[2]}?`,
+          svg: renderWordStorySVG(names[3], `${names[0]}: ${big} ${names[2]} (nhiều hơn ${names[1]} ${diffVal})`, `Hỏi ${names[1]}: ? ${names[2]}`),
+          options,
+          correctIndex,
+          explanation: `Bài toán ngược: ${names[0]} nhiều hơn ${names[1]} nghĩa là ${names[1]} ít hơn ${names[0]}. Ta làm phép trừ: ${big} - ${diffVal} = ${ans} (${names[2]}).`,
+        };
+      }
+
+      if (invKind === 2) {
+        // BÀI TOÁN NGƯỢC "ÍT HƠN" -> PHẢI LÀM PHÉP CỘNG
+        const small = randInt(18, 42);
+        const diffVal = randInt(7, 17);
+        const ans = small + diffVal;
+        const { options, correctIndex } = buildOptions(
+          ans,
+          [small - diffVal, ans + 10, ans - 10],
+          (v) => `${v} quả`
+        );
+        return {
+          prompt: `Thùng thứ nhất có ${small} quả cam. Thùng thứ nhất có ít hơn thùng thứ hai ${diffVal} quả cam. Hỏi thùng thứ hai có bao nhiêu quả cam?`,
+          svg: renderWordStorySVG("🍊", `Thùng 1: ${small} quả (ít hơn Thùng 2 là ${diffVal})`, `Hỏi Thùng 2: ? quả cam`),
+          options,
+          correctIndex,
+          explanation: `Bài toán ngược: Thùng 1 ít hơn Thùng 2 nghĩa là Thùng 2 nhiều hơn Thùng 1. Ta làm phép cộng: ${small} + ${diffVal} = ${ans} (quả).`,
+        };
+      }
+
+      if (invKind === 3) {
+        // BÀI TOÁN NGƯỢC TÌM SỐ BAN ĐẦU (đã bán + còn lại -> CỘNG)
+        const sold = randInt(12, 26);
+        const left = randInt(18, 38);
+        const ans = sold + left;
+        const { options, correctIndex } = buildOptions(
+          ans,
+          [Math.abs(left - sold), ans + 10, ans - 10],
+          (v) => `${v} quyển vở`
+        );
+        return {
+          prompt: `Sau khi bán đi ${sold} quyển vở, cửa hàng còn lại ${left} quyển vở. Hỏi lúc đầu cửa hàng có bao nhiêu quyển vở?`,
+          svg: renderWordStorySVG("📚", `Đã bán: ${sold} quyển • Còn lại: ${left} quyển`, `Hỏi lúc đầu: ? quyển vở`),
+          options,
+          correctIndex,
+          explanation: `Bài toán ngược: Số vở lúc đầu bằng số đã bán cộng số còn lại: ${sold} + ${left} = ${ans} (quyển vở).`,
+        };
+      }
+
+      // invKind === 4: BÀI TOÁN NGƯỢC TÌM SỐ BAN ĐẦU (có thêm lên -> TRỪ)
+      const added = randInt(9, 18);
+      const total = randInt(32, 56);
+      const ans = total - added;
+      const { options, correctIndex } = buildOptions(
+        ans,
+        [total + added, ans + 10, Math.max(1, ans - 10)],
+        (v) => `${v} người`
+      );
+      return {
+        prompt: `Trên xe buýt có một số hành khách. Sau khi có thêm ${added} người lên xe thì trên xe có tất cả ${total} người. Hỏi lúc đầu trên xe có bao nhiêu người?`,
+        svg: renderWordStorySVG("🚌", `Thêm ${added} người → Tất cả ${total} người`, `Hỏi lúc đầu: ? người`),
+        options,
+        correctIndex,
+        explanation: `Bài toán ngược: Lấy tổng số người trừ đi số người mới lên thêm: ${total} - ${added} = ${ans} (người).`,
+      };
+    }
+
+    // Bài toán thuận cơ bản
     const kind = randInt(1, 4);
     if (kind === 1) {
       // Bài toán "nhiều hơn"
@@ -782,12 +1029,32 @@ window.ToanLop2Data = (function () {
   }
 
   // 7. HK2 - Phép nhân & Phép chia (Bảng 2 và 5)
-  function genTopic7Question() {
-    const kind = randInt(1, 4);
+  function genTopic7Question(diff = "normal") {
+    if (diff === "hard" && Math.random() < 0.45) {
+      const table = Math.random() < 0.5 ? 2 : 5;
+      const factor = randInt(3, 9);
+      const extra = randInt(6, 20);
+      const isAdd = Math.random() < 0.5;
+      const prod = table * factor;
+      const ans = isAdd ? prod + extra : prod + 20 - extra;
+      const tail = isAdd ? extra : 20 - extra;
+      const op = isAdd ? "+" : (extra > 20 ? "-" : "+");
+      const realAns = isAdd ? prod + extra : prod - Math.min(prod - 1, extra);
+      const usedExtra = isAdd ? extra : Math.min(prod - 1, extra);
+      const { options, correctIndex } = buildOptions(realAns, [realAns + table, Math.max(1, realAns - table), realAns + 10]);
+      return {
+        prompt: `Tính giá trị biểu thức: ${table} × ${factor} ${isAdd ? "+" : "-"} ${usedExtra} = ?`,
+        options,
+        correctIndex,
+        explanation: `Thực hiện phép nhân trước: ${table} × ${factor} = ${prod}, rồi tính ${prod} ${isAdd ? "+" : "-"} ${usedExtra} = ${realAns}.`,
+      };
+    }
+
+    const kind = diff === "easy" ? pick([1, 3]) : randInt(1, 4);
     const table = Math.random() < 0.5 ? 2 : 5;
     if (kind === 1) {
       // Phép nhân bảng 2 hoặc 5
-      const factor = randInt(2, 10);
+      const factor = randInt(2, diff === "easy" ? 5 : 10);
       const ans = table * factor;
       const { options, correctIndex } = buildOptions(ans, [table + factor, ans + table, Math.max(1, ans - table)]);
       return {
@@ -847,8 +1114,37 @@ window.ToanLop2Data = (function () {
   }
 
   // 8. HK2 - Số có 3 chữ số & Cộng trừ phạm vi 1000
-  function genTopic8Question() {
-    const kind = randInt(1, 4);
+  function genTopic8Question(diff = "normal") {
+    if (diff === "hard" && Math.random() < 0.45) {
+      // Cộng có nhớ phạm vi 1000 hoặc đổi đơn vị ghép m dm -> cm
+      if (Math.random() < 0.5) {
+        const a = randInt(2, 5) * 100 + randInt(4, 8) * 10 + randInt(5, 9);
+        const b = randInt(1, 3) * 100 + randInt(3, 6) * 10 + randInt(5, 9);
+        const ans = a + b;
+        const { options, correctIndex } = buildOptions(ans, [ans - 10, ans - 100, ans + 10]);
+        return {
+          prompt: `Kết quả của phép tính ${a} + ${b} là:`,
+          svg: renderVerticalCalcSVG(a, b, "+"),
+          options,
+          correctIndex,
+          explanation: `Cộng có nhớ lần lượt từ phải sang trái: ${a} + ${b} = ${ans}.`,
+        };
+      } else {
+        const m = randInt(1, 5);
+        const dm = randInt(2, 9);
+        const ans = m * 100 + dm * 10;
+        const { options, correctIndex } = buildOptions(ans, [m * 10 + dm, m * 100 + dm, ans + 10], (v) => `${v} cm`);
+        return {
+          prompt: `Số thích hợp điền vào chỗ chấm: ${m} m ${dm} dm = ... cm`,
+          svg: renderMeasureSVG("📏", `Đổi đơn vị đo độ dài`, `1 m = 100 cm • 1 dm = 10 cm`),
+          options,
+          correctIndex,
+          explanation: `Đổi ${m} m = ${m * 100} cm và ${dm} dm = ${dm * 10} cm. Cộng lại được ${ans} cm.`,
+        };
+      }
+    }
+
+    const kind = diff === "easy" ? pick([1, 4]) : randInt(1, 4);
     if (kind === 1) {
       // Cấu tạo số có 3 chữ số
       const h = randInt(1, 9);
@@ -1036,7 +1332,7 @@ window.ToanLop2Data = (function () {
       icon: "📝",
       color: "#059669",
       title: "Giải toán có lời văn",
-      desc: "Bài toán nhiều hơn, ít hơn, gộp lại và còn lại thường gặp khi thi.",
+      desc: "Bài toán thuận, bài toán ngược (nhiều hơn, ít hơn, tìm số ban đầu) và 2 bước tính.",
       generate: genTopic6Question,
     },
     {
@@ -1075,16 +1371,16 @@ window.ToanLop2Data = (function () {
   /**
    * Tạo bộ câu hỏi không trùng lặp nội dung cho 1 lượt luyện tập.
    */
-  function generatePracticeSet(topicId, count = 10) {
+  function generatePracticeSet(topicId, count = 10, difficulty = "normal") {
     const topic = getTopicById(topicId);
     if (!topic) return [];
     const seenPrompts = new Set();
     const questions = [];
     let guard = 0;
 
-    while (questions.length < count && guard < 120) {
+    while (questions.length < count && guard < 150) {
       guard++;
-      const q = topic.generate();
+      const q = topic.generate(difficulty);
       const key = q.prompt + "|" + (q.svg || "");
       if (!seenPrompts.has(key)) {
         seenPrompts.add(key);
@@ -1100,7 +1396,7 @@ window.ToanLop2Data = (function () {
   /**
    * Tạo đề thi thử tổng hợp Học kỳ 1 hoặc Học kỳ 2 (10 câu đủ các dạng).
    */
-  function generateExamSet(semester) {
+  function generateExamSet(semester, difficulty = "normal") {
     const semTopics =
       semester === 1
         ? TOPICS.filter((t) => t.semester === 1)
@@ -1137,10 +1433,10 @@ window.ToanLop2Data = (function () {
     const questions = [];
     for (const tid of plan) {
       const topic = getTopicById(tid) || semTopics[0];
-      let q = topic.generate();
+      let q = topic.generate(difficulty);
       let tries = 0;
       while (seen.has(q.prompt + "|" + (q.svg || "")) && tries < 15) {
-        q = topic.generate();
+        q = topic.generate(difficulty);
         tries++;
       }
       seen.add(q.prompt + "|" + (q.svg || ""));
